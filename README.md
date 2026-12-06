@@ -283,7 +283,8 @@ puis repart, chaque fois d'une autre façon.
 ### Son feu de camp
 
 Dès 2 jours de suite ensemble, un petit feu s'allume à côté de lui. Il grandit
-avec votre série, et Clawd s'en occupe de temps en temps.
+avec votre série, et Clawd s'en occupe de temps en temps. Un jour manqué ne
+casse pas la série : le feu baisse d'un cran et reprend à votre retour.
 
 <table>
 <tr>

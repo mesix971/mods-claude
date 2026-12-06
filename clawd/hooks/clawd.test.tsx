@@ -3018,6 +3018,24 @@ test('🔥 sa série ne recule jamais, et une session se compte à l’heure où
   await ui.unmount()
 })
 
+for (const [dernier, attendu] of [['2026-11-2', 34], ['2026-11-1', 1]] as const) {
+  test(`🔥 son jour de grâce : un jour manqué ne casse pas sa série, deux la cassent (dernier jour ${dernier})`, async ($, on) => {
+    on('session.start', ($, e) => ({ cwd: e.cwd }))
+    const { stockage, horloge } = moteur(on, undefined, new Date(2026, 10, 4, 10, 0).getTime())
+    stockage.set('journee', '2026-11-4')
+    stockage.set('vie', { outils: 0, sessions: 3, delivrances: 0, pireSerie: 0, pushs: { jour: '', n: 0 }, serie: { jour: dernier, n: 33, record: 33 }, adopte: new Date(2026, 9, 1, 9, 0).getTime(), faits: {} })
+    await $.session.start({ cwd: '/projet', surface: 'desktop', isInteractive: true })
+    const ui = await $.ui.mount({ ...BAND(), surface: 'desktop' })
+    await horloge.advance(8000)
+    expect((stockage.get('vie') as { serie: unknown }).serie).toEqual({ jour: '2026-11-4', n: attendu, record: 34 === attendu ? 34 : 33 })
+    // pardonné, son feu brûle de plus belle (un mois : ses étincelles) ; cassé, il est éteint
+    const d = String((await svg(ui as never)).source)
+    expect(d.includes('class="flamme-a"')).toBe(attendu > 1)
+    expect(d.includes('class="monte doux"')).toBe(attendu > 1)
+    await ui.unmount()
+  })
+}
+
 // ------------------------------------------------------------- sa carte
 
 /** La description de sa carte dessinée (dans sa bande ou son panneau), '' sans carte */

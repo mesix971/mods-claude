@@ -43,6 +43,11 @@
 
 ## clawd
 
+- **0.23.0** — 2026-12-06 — Un jour de grâce pour sa série : un jour manqué ne
+  la casse plus. Ce jour-là, son feu baisse d'un palier sans s'éteindre, puis
+  la série reprend à ton retour (le jour manqué ne compte pas). Deux jours
+  manqués la cassent toujours.
+
 - **0.22.1** — 2026-11-26 — Son thème est reposé quand une app s'attache à la
   session (ton téléphone qui l'ouvre après coup, par exemple), et
   `/clawd thème ?` dit où il en est : les apps attachées, et ce que l'app a

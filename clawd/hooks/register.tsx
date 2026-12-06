@@ -1340,7 +1340,7 @@ function compte($: EngineInterface, f: (v: Vie) => Vie): Promise<void> {
       )
       for (const n of nouveaux) v.faits[n.id] = journee(maintenant)
       await $.store.set('vie', v)
-      const n = vivante(v, maintenant)
+      const n = ardeur(v, maintenant)
       if ((await read($, serieVivante)) !== n) await update($, serieVivante, () => n)
       feuAllume = n >= 2
       faitsAFeter.push(...nouveaux)
@@ -1356,7 +1356,8 @@ const nouvelleJournee = (maintenant: number) => (v: Vie): Vie => {
   const adopte = v.adopte ?? maintenant
   // (un jour plus ancien que le dernier compté ne fait jamais reculer sa série)
   if (v.serie.jour === jour || jourEnMs(v.serie.jour) > jourEnMs(jour)) return { ...v, adopte }
-  const n = v.serie.jour === journee(maintenant - 86_400_000) ? v.serie.n + 1 : 1
+  // (un jour manqué lui est pardonné : la série continue, sans compter le jour manqué)
+  const n = ilYA(v, maintenant, 1) || ilYA(v, maintenant, 2) ? v.serie.n + 1 : 1
   return { ...v, adopte, serie: { jour, n, record: Math.max(v.serie.record, n) } }
 }
 
@@ -1365,8 +1366,15 @@ const jourEnMs = (j: string) => {
   const m = /^(\d+)-(\d+)-(\d+)$/.exec(j)
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() : 0
 }
-/** Sa série encore vivante (son dernier jour compté est aujourd'hui ou hier), sinon 0 */
-const vivante = (v: Vie, maintenant: number) => (v.serie.jour === journee(maintenant) || v.serie.jour === journee(maintenant - 86_400_000) ? v.serie.n : 0)
+/** Son dernier jour compté date-t-il de `jours` jours (0 : aujourd'hui) ? */
+const ilYA = (v: Vie, maintenant: number, jours: number) => v.serie.jour === journee(maintenant - jours * 86_400_000)
+/** Sa série encore vivante (son dernier jour compté est aujourd'hui, hier, ou avant-hier : son jour de grâce), sinon 0 */
+const vivante = (v: Vie, maintenant: number) => ([0, 1, 2].some(j => ilYA(v, maintenant, j)) ? v.serie.n : 0)
+/** Ce qui nourrit sa flamme : sa série, un palier plus bas pendant son jour de grâce (sans s'éteindre) */
+const ardeur =(v: Vie, maintenant: number) => {
+  const n = vivante(v, maintenant)
+  return !ilYA(v, maintenant, 2) ? n : n >= 30 ? 7 : n >= 7 ? 2 : n
+}
 
 /** Il fête ses hauts faits tout neufs, un par un : une petite fête, la cérémonie pour un épique ou un légendaire */
 async function feteFaits($: EngineInterface) {
@@ -2650,8 +2658,8 @@ export const register: Register = on => {
     // son expérience, gardée d'une session à l'autre : son niveau et son insigne, sans refêter un niveau déjà atteint
     const points = await $.store.get('xp').catch(() => undefined)
     xp = typeof points === 'number' && points >= 0 ? points : 0
-    // sa flamme reprend sa série gardée (vivante si son dernier jour compté est aujourd'hui ou hier)
-    const serieGardee = vivante(await lisVie($), derniereActivite)
+    // sa flamme reprend sa série gardée (vivante jusqu'à son jour de grâce, un palier plus bas ce jour-là)
+    const serieGardee = ardeur(await lisVie($), derniereActivite)
     await update($, serieVivante, () => serieGardee)
     feuAllume = serieGardee >= 2
     xpANoter = 0
