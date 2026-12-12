@@ -23,7 +23,7 @@ import type { Humeur } from './humeur'
 import { A_SA_RAISON, gesteDuFeu } from './conscience'
 import { sesSavoirs } from './savoirs'
 import { THEME_CLAWD } from './theme'
-import { SCENE_FEU } from './fond'
+import { sceneFeu } from './fond'
 import { APPELS_A_TOI, ESPRIT_DEPART, SCENE_BESOIN, SCENE_EMOTION, arrivee, colore, comble, emotionDe, envie as envieDe, espritDe, fusionne, jourDe, minuteDuJour, moment, noteVu, parBesoinSeulement, pense, ressent, rythmeDe, vieillit } from './conscience'
 import type { Besoin, Esprit, Rythme, Vecu } from './conscience'
 import { ACTIVITES, BAILLE_S, BONBON_S, CLAWD_TEXTE, DANSES, EMOJI, EN_BULLE, JEUX_CARTONS, RAPPORT_S, SORTIES, TAILLE, TEINTES, avecT0, bulleDedans, dureeBoulot, dureeRetour, dureeScene, estChoregraphie, etatBoulot, etatScene, minisAPart, svgBulle, svgDecor, svgMinis, svgScene, teinte, teinteConnue, tenueDe } from './sprite'
@@ -813,15 +813,18 @@ async function feteNiveau($: EngineInterface) {
   }
 }
 
+/** Le palier de son feu de camp d'après sa série : rien, dès 2 jours, une semaine, un mois (la bande et le fond de l'app) */
+const flammeDe = (n: number): 0 | 1 | 2 | 3 => (n >= 30 ? 3 : n >= 7 ? 2 : n >= 2 ? 1 : 0)
+
 /** Ce que la session lui fait porter (sa visière, sa sueur, son insigne, sa flamme de série, son aura) ; son déguisement du jour s'y ajoute */
 async function tenueSession($: EngineInterface): Promise<Tenue> {
   const s = await read($, transpire)
   // (son niveau lu une fois : son insigne et son aura disent le même)
   const nv = await read($, niveau)
   const i = insigneDe(nv)
-  const n = await read($, serieVivante)
-  const flamme = n >= 30 ? 3 : n >= 7 ? 2 : n >= 2 ? 1 : 0
-  const a = auraDe(nv)
+  const flamme = flammeDe(await read($, serieVivante))
+  // son aura, seulement en pause : pendant que Claude travaille, elle s'efface
+  const a = auTravail ? undefined : auraDe(nv)
   return { visiere: (await read($, pilote)) === true, ...(s === 1 || s === 2 ? { sueur: s } : {}), ...(i ? { insigne: i } : {}), ...(flamme ? { flamme } : {}), ...(a ? { aura: a } : {}) }
 }
 
@@ -3165,11 +3168,11 @@ export const register: Register = on => {
     if (e.surface === 'desktop' || e.surface === 'mobile') await poseTheme($, `${e.surface} attaché`)
     return r
   })
-  // son feu de camp, en fond de l'app (son thème le demande : fond.ts)
-  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
+  // son feu de camp, en fond de l'app (son thème le demande : fond.ts), à la taille de sa série
+  on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.props.scene !== 'feu' || (e.surface !== 'desktop' && e.surface !== 'mobile')) return next(e)
     const { Svg } = $.ui.resolve(e)
-    return <Svg source={SCENE_FEU} alt="Son feu de camp, la nuit, sous les étoiles" isInteractive />
+    return <Svg source={sceneFeu(flammeDe(await read($, serieVivante)))} alt="Son feu de camp, la nuit, sous les étoiles" isInteractive />
   })
   on('ui.render', { component: 'AbovePrompt', plugin: 'atelier' }, bandeDe)
 }

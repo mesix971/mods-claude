@@ -39,7 +39,19 @@ const FLAMMES =
   `<g class="fl fl3"><path d="M64 160 L72 136 L80 112 L88 136 L96 160 Z" fill="${JAUNE}"/></g>`
 
 /** Ses braises : x de départ (dans le bloc du feu), délai (s), durée (s) */
-const BRAISES: readonly [number, number, number][] = [[72, 0, 6], [92, 2.2, 7], [60, 4.1, 6.5], [104, 1.3, 8], [84, 5.4, 7.5]]
+const BRAISES: readonly [number, number, number][] = [
+  [72, 0, 6], [92, 2.2, 7], [60, 4.1, 6.5], [104, 1.3, 8], [84, 5.4, 7.5], [66, 3.3, 7.2], [98, 6.1, 6.8], [78, 1.8, 8.4],
+]
+
+/** Son feu suit sa série (pas de série, 2 jours, une semaine, un mois) : la taille de ses flammes et de sa lueur, et ses braises */
+const PALIERS: Record<0 | 1 | 2 | 3, { taille: number; braises: number }> = {
+  0: { taille: 0.7, braises: 2 },
+  1: { taille: 0.85, braises: 3 },
+  2: { taille: 1.1, braises: 5 },
+  3: { taille: 1.4, braises: 8 },
+}
+/** Agrandi à la taille de son palier, autour du pied des flammes (posé sur ses bûches) */
+const agrandi = (palier: 0 | 1 | 2 | 3, contenu: string) => `<g transform="translate(80 160) scale(${PALIERS[palier].taille}) translate(-80 -160)">${contenu}</g>`
 
 const CSS =
   `:root{--ciel-haut:#120d14;--ciel-bas:#2a1a16;--sol:#1a1210;--pierre:#4a4a4a;--etoile:#f3e8e0;--lueur:${ORANGE}}` +
@@ -61,9 +73,11 @@ const CSS =
  * La scène entière, en SVG pur (le moteur refuse images et polices). Sa
  * racine prend toute la boîte, sans viewBox : chaque calque se cale lui-même,
  * le ciel étiré, les étoiles en haut, le feu épinglé en bas à droite, entier
- * sur un écran large comme sur un téléphone.
+ * sur un écran large comme sur un téléphone. Ses flammes, sa lueur et ses
+ * braises grandissent avec sa série (`palier`, comme la flamme de la bande) ;
+ * les bûches et les pierres restent.
  */
-export const SCENE_FEU =
+export const sceneFeu = (palier: 0 | 1 | 2 | 3) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">` +
   `<style>${CSS}</style>` +
   `<defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ciel-haut)"/><stop offset="1" stop-color="var(--ciel-bas)"/></linearGradient>` +
@@ -78,8 +92,7 @@ export const SCENE_FEU =
   // son feu, épinglé en bas à droite, posé sur le sol (au-dessus de la zone de saisie : il est haut de 200 sur 1000)
   `<svg width="100%" height="100%" viewBox="0 0 520 1000" preserveAspectRatio="xMaxYMax meet" overflow="visible">` +
   `<g transform="translate(320 712)">` +
-  `<ellipse class="lueur" cx="80" cy="150" rx="260" ry="200" fill="url(#halo)" opacity=".28"/>` +
+  agrandi(palier, `<ellipse class="lueur" cx="80" cy="150" rx="260" ry="200" fill="url(#halo)" opacity=".28"/>`) +
   FEU +
-  FLAMMES +
-  BRAISES.map(([x, d, t]) => `<g class="br" style="animation-duration:${t}s;animation-delay:-${d}s">${CARRE(x, 100, 6, JAUNE)}</g>`).join('') +
+  agrandi(palier, FLAMMES + BRAISES.slice(0, PALIERS[palier].braises).map(([x, d, t]) => `<g class="br" style="animation-duration:${t}s;animation-delay:-${d}s">${CARRE(x, 100, 6, JAUNE)}</g>`).join('')) +
   `</g></svg></svg>`

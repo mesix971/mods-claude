@@ -295,7 +295,7 @@ const f1 = (n: number) => +n.toFixed(1)
 const lueurFeu = (cx: number, bas: number, w: number, h: number) =>
   `<ellipse class="doux" cx="${cx}" cy="${+(bas - h * 0.3).toFixed(1)}" rx="${+(w * 0.8).toFixed(1)}" ry="${+(h * 0.5).toFixed(1)}" fill="#FF9A3C" fill-opacity=".15" filter="url(#fh)"/>`
 /** La taille de sa flamme de série : un jour, quelques jours, un mois */
-const TAILLE_FLAMME: Record<1 | 2 | 3, [number, number]> = { 1: [9, 12], 2: [12, 16], 3: [15, 21] }
+const TAILLE_FLAMME: Record<1 | 2 | 3, [number, number]> = { 1: [9, 12], 2: [14, 20], 3: [20, 30] }
 /** La flamme de son feu, centrée sur `cx`, son pied sur `bas` : ses deux formes se fondent l'une dans l'autre (`.flamme-a`, `.flamme-b`) */
 const dessinFlamme = (n: number, cx: number, bas: number) => {
   const [w, h] = TAILLE_FLAMME[(n === 3 ? 3 : n === 2 ? 2 : 1) as 1 | 2 | 3]
@@ -321,10 +321,10 @@ function feuDeCamp(dOffice = false): string {
   const n = flamme || (dOffice ? 1 : 0)
   if (!n) return ''
   const { cx, sol } = FEU
-  // (au mois, trois étincelles en montent, l'une après l'autre)
+  // (au mois, trois étincelles en montent de sa pointe, l'une après l'autre)
   const etincelles =
     n === 3
-      ? [[-4, -18, 0], [3, -22, 0.7], [0, -26, 1.3]].map(([dx, dy, d]) => `<g class="monte doux" style="animation-delay:-${d}s"><circle cx="${cx + dx! + 1}" cy="${sol + dy! + 1}" r="1.3" fill="${PAL.Y}" fill-opacity=".9"/></g>`).join('')
+      ? [[-5, -27, 0], [4, -31, 0.7], [0, -35, 1.3]].map(([dx, dy, d]) => `<g class="monte doux" style="animation-delay:-${d}s"><circle cx="${cx + dx! + 1}" cy="${sol + dy! + 1}" r="1.3" fill="${PAL.Y}" fill-opacity=".9"/></g>`).join('')
       : ''
   return dessinFlamme(n, cx, sol - 2) + bucheCroisees(cx, sol) + etincelles
 }

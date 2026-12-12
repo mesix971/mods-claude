@@ -236,7 +236,8 @@ puis repart, chaque fois d'une autre façon.
   `/clawd livret` les montre, avec leur date, vos grades et votre vie commune.
 - Son feu de camp : dès 2 jours de suite ensemble, un petit feu s'allume au
   sol à côté de lui, chez lui ; il grandit à une semaine, puis à un mois (des
-  étincelles en montent). Il reste allumé la nuit, quand il dort à côté. Et
+  étincelles en montent). Le grand feu en fond de l'app grandit avec lui.
+  Il reste allumé la nuit, quand il dort à côté. Et
   il s'en occupe de temps en temps : il y jette un de ses cartons (qui
   flambe), y remet une bûche, s'y réchauffe les pattes ou y fait griller une
   guimauve.
@@ -248,7 +249,8 @@ puis repart, chaque fois d'une autre façon.
   qui respire, des flammes floues) et des orbes gravitent autour de lui,
   devant son ventre et derrière son dos. Elle s'accentue avec ses niveaux :
   une couronne d'orbes au 60, le cœur blanc au 75, l'arc-en-ciel et des
-  braises qui montent au 100.
+  braises qui montent au 100. Elle n'apparaît qu'en pause : pendant que
+  Claude travaille, elle s'efface.
 
 <table>
 <tr>

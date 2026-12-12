@@ -43,6 +43,12 @@
 
 ## clawd
 
+- **0.24.0** — 2026-12-12 — Son feu de camp grandit pour de bon avec la
+  série : la flamme de la bande est bien plus haute à une semaine et à un
+  mois, et le grand feu en fond de l'app grandit aussi (flammes, lueur et
+  braises). Son aura n'apparaît plus qu'en pause : elle s'efface pendant que
+  Claude travaille.
+
 - **0.23.0** — 2026-12-06 — Un jour de grâce pour sa série : un jour manqué ne
   la casse plus. Ce jour-là, son feu baisse d'un palier sans s'éteindre, puis
   la série reprend à ton retour (le jour manqué ne compte pas). Deux jours

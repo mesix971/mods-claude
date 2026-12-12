@@ -9,7 +9,7 @@ import { activitesAuRepos } from './register'
 import { AU_FEU, bornesScene, placeJouable } from './sprite'
 import { FAMILLES, NUMEROS_D_ICI, SCENES_D_ICI, sesSavoirs } from './savoirs'
 import { PROBLEMES_THEME, THEME_CLAWD } from './theme'
-import { SCENE_FEU } from './fond'
+import { sceneFeu } from './fond'
 import { svgMot } from './sprite'
 import { COIN_VIDE, EXEMPLE, MAX_SVG, NUMEROS, departDe, prepareNumero, svgNumero } from './bande'
 import { FAITS, GRADES, gradeDe, nouveauxFaits, prochainGrade } from './grades'
@@ -2963,6 +2963,20 @@ test('✨ son aura, passé Légende : elle gravite autour de lui et s’accentue
   expect(rentre).not.toMatch(/\.au-[^{]*\{[^}]*--tm/)
 })
 
+test('✨ son aura seulement en pause : elle s’efface pendant que Claude travaille, et revient quand il a fini', async ($, on) => {
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  const { stockage, horloge } = moteur(on)
+  stockage.set('xp', seuilNiveau(60))
+  stockage.set('niveauFete', 60)
+  await $.session.start({ cwd: '/projet', surface: 'desktop', isInteractive: true })
+  for (const travaille of [true, false]) {
+    const ui = await $.ui.mount({ ...BAND(travaille), surface: 'desktop' })
+    await horloge.advance(3000)
+    expect(String((await svg(ui as never)).source).includes('href="#aud2"')).toBe(!travaille)
+    await ui.unmount()
+  }
+})
+
 test('✨ Légende : une aura l’entoure ; au 60, elle s’intensifie (dit avec son niveau) ; et elle est sur lui dans sa bande', async ($, on) => {
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   const { stockage, horloge } = moteur(on)
@@ -3145,10 +3159,18 @@ test('🎨 son thème : sa palette entière dans les deux modes, son terracotta 
   for (const couleur of [...Object.values(c.inputs.light ?? {}), ...Object.values(c.inputs.dark ?? {})]) expect(couleur).toMatch(/^#[0-9a-f]{6}$/i)
   // son feu de camp en fond : en SVG pur, léger, lent, qui se cale tout seul et suit le mode de l'app
   expect(THEME_CLAWD.backdrop).toEqual({ scene: 'feu' })
-  expect(SCENE_FEU.length).toBeLessThan(131_072)
-  expect(SCENE_FEU).not.toMatch(/<image|<text|href|<!\[CDATA|&/)
-  expect(SCENE_FEU).toContain('prefers-color-scheme: light')
-  for (const [, s] of SCENE_FEU.matchAll(/animation:\w+ ([\d.]+)s/g)) expect(Number(s)).toBeGreaterThanOrEqual(1.5)
+  for (const palier of [0, 1, 2, 3] as const) {
+    const scene = sceneFeu(palier)
+    expect(scene.length).toBeLessThan(131_072)
+    expect(scene).not.toMatch(/<image|<text|href|<!\[CDATA|&/)
+    expect(scene).toContain('prefers-color-scheme: light')
+    for (const [, s] of scene.matchAll(/animation:\w+ ([\d.]+)s/g)) expect(Number(s)).toBeGreaterThanOrEqual(1.5)
+  }
+  // il grandit avec sa série : des flammes plus grandes, plus de braises
+  const echelle = (p: 0 | 1 | 2 | 3) => Number(/scale\(([\d.]+)\)/.exec(sceneFeu(p))![1])
+  expect(echelle(0)).toBeLessThan(echelle(1))
+  expect(echelle(2)).toBeLessThan(echelle(3))
+  expect(sceneFeu(3).match(/class="br"/g)!.length).toBeGreaterThan(sceneFeu(0).match(/class="br"/g)!.length)
   expect(PROBLEMES_THEME.filter(l => l.startsWith('Desktop won’t paint') || l.startsWith("Desktop won't paint"))).toEqual([])
 })
 
