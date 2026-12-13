@@ -23,7 +23,7 @@ import type { Humeur } from './humeur'
 import { A_SA_RAISON, gesteDuFeu } from './conscience'
 import { sesSavoirs } from './savoirs'
 import { THEME_CLAWD } from './theme'
-import { sceneFeu } from './fond'
+import { type Moment as MomentDuJour, momentDe, sceneFeu } from './fond'
 import { APPELS_A_TOI, ESPRIT_DEPART, SCENE_BESOIN, SCENE_EMOTION, arrivee, colore, comble, emotionDe, envie as envieDe, espritDe, fusionne, jourDe, minuteDuJour, moment, noteVu, parBesoinSeulement, pense, ressent, rythmeDe, vieillit } from './conscience'
 import type { Besoin, Esprit, Rythme, Vecu } from './conscience'
 import { ACTIVITES, BAILLE_S, BONBON_S, CLAWD_TEXTE, DANSES, EMOJI, EN_BULLE, JEUX_CARTONS, RAPPORT_S, SORTIES, TAILLE, TEINTES, avecT0, bulleDedans, dureeBoulot, dureeRetour, dureeScene, estChoregraphie, etatBoulot, etatScene, minisAPart, svgBulle, svgDecor, svgMinis, svgScene, teinte, teinteConnue, tenueDe } from './sprite'
@@ -50,6 +50,15 @@ const emprunts = atom({ plugin: 'clawd', key: 'emprunts' } as const, [])
 const grandeScene = atom({ plugin: 'clawd', key: 'grandeScene' } as const, null)
 const coupDOeil = atom({ plugin: 'clawd', key: 'regard' } as const, null)
 const serieVivante = atom({ plugin: 'clawd', key: 'serie' } as const, 0)
+/** Ce que dit son fond, à chaque moment de la journée */
+const ALT_FOND: Record<MomentDuJour, string> = {
+  nuit: 'Son feu de camp, la nuit, sous les étoiles',
+  aube: 'Son feu de camp, à l’aube',
+  jour: 'Son feu de camp, en plein jour',
+  soir: 'Son feu de camp, le soir',
+}
+/** Le moment de la journée (son feu en fond de l'app le suit), relu chaque minute */
+const momentVu = atom({ plugin: 'clawd', key: 'moment' } as const, 'nuit' as MomentDuJour)
 const pilote = atom({ plugin: 'clawd', key: 'pilote' } as const, false)
 const transpire = atom({ plugin: 'clawd', key: 'sueur' } as const, 0)
 const niveau = atom({ plugin: 'clawd', key: 'niveau' } as const, 0)
@@ -1280,7 +1289,8 @@ type Vie = {
   delivrances: number
   pireSerie: number
   pushs: { jour: string; n: number }
-  serie: { jour: string; n: number; record: number }
+  /** sa série ; `grace` : le dernier jour manqué qu'il t'a pardonné (un par semaine) */
+  serie: { jour: string; n: number; record: number; grace?: string }
   /** la première fois qu'il t'a vu (ms) */
   adopte: number | null
   /** ses hauts faits : leur id, et le jour où il l'a gagné */
@@ -1300,7 +1310,10 @@ function vieDe(brut: unknown): Vie {
     delivrances: nombre(v.delivrances),
     pireSerie: nombre(v.pireSerie),
     pushs: v.pushs && typeof v.pushs.jour === 'string' ? { jour: v.pushs.jour, n: nombre(v.pushs.n) } : { ...VIE_VIDE.pushs },
-    serie: v.serie && typeof v.serie.jour === 'string' ? { jour: v.serie.jour, n: nombre(v.serie.n), record: nombre(v.serie.record) } : { ...VIE_VIDE.serie },
+    serie:
+      v.serie && typeof v.serie.jour === 'string'
+        ? { jour: v.serie.jour, n: nombre(v.serie.n), record: nombre(v.serie.record), ...(typeof v.serie.grace === 'string' ? { grace: v.serie.grace } : {}) }
+        : { ...VIE_VIDE.serie },
     adopte: typeof v.adopte === 'number' ? v.adopte : null,
     faits: v.faits && typeof v.faits === 'object' ? Object.fromEntries(Object.entries(v.faits).filter(([, j]) => typeof j === 'string')) : {},
   }
@@ -1359,9 +1372,11 @@ const nouvelleJournee = (maintenant: number) => (v: Vie): Vie => {
   const adopte = v.adopte ?? maintenant
   // (un jour plus ancien que le dernier compté ne fait jamais reculer sa série)
   if (v.serie.jour === jour || jourEnMs(v.serie.jour) > jourEnMs(jour)) return { ...v, adopte }
-  // (un jour manqué lui est pardonné : la série continue, sans compter le jour manqué)
-  const n = ilYA(v, maintenant, 1) || ilYA(v, maintenant, 2) ? v.serie.n + 1 : 1
-  return { ...v, adopte, serie: { jour, n, record: Math.max(v.serie.record, n) } }
+  // (un jour manqué lui est pardonné, un par semaine : la série continue, sans compter le jour manqué)
+  const pardon = !ilYA(v, maintenant, 1) && enGrace(v, maintenant)
+  const n = ilYA(v, maintenant, 1) || pardon ? v.serie.n + 1 : 1
+  const grace = pardon ? journee(maintenant - 86_400_000) : v.serie.grace
+  return { ...v, adopte, serie: { jour, n, record: Math.max(v.serie.record, n), ...(grace ? { grace } : {}) } }
 }
 
 /** Un jour (`journee`) en ms, pour les comparer (0 : pas de jour) */
@@ -1371,12 +1386,15 @@ const jourEnMs = (j: string) => {
 }
 /** Son dernier jour compté date-t-il de `jours` jours (0 : aujourd'hui) ? */
 const ilYA = (v: Vie, maintenant: number, jours: number) => v.serie.jour === journee(maintenant - jours * 86_400_000)
-/** Sa série encore vivante (son dernier jour compté est aujourd'hui, hier, ou avant-hier : son jour de grâce), sinon 0 */
-const vivante = (v: Vie, maintenant: number) => ([0, 1, 2].some(j => ilYA(v, maintenant, j)) ? v.serie.n : 0)
+/** Hier manqué, et pardonnable : son dernier jour compté est avant-hier, et son dernier pardon date d'une semaine au moins */
+const enGrace = (v: Vie, maintenant: number) =>
+  ilYA(v, maintenant, 2) && (!v.serie.grace || Math.round((jourEnMs(journee(maintenant - 86_400_000)) - jourEnMs(v.serie.grace)) / 86_400_000) >= 7)
+/** Sa série encore vivante (son dernier jour compté est aujourd'hui ou hier, ou son jour de grâce), sinon 0 */
+const vivante = (v: Vie, maintenant: number) => (ilYA(v, maintenant, 0) || ilYA(v, maintenant, 1) || enGrace(v, maintenant) ? v.serie.n : 0)
 /** Ce qui nourrit sa flamme : sa série, un palier plus bas pendant son jour de grâce (sans s'éteindre) */
-const ardeur =(v: Vie, maintenant: number) => {
+const ardeur = (v: Vie, maintenant: number) => {
   const n = vivante(v, maintenant)
-  return !ilYA(v, maintenant, 2) ? n : n >= 30 ? 7 : n >= 7 ? 2 : n
+  return !enGrace(v, maintenant) ? n : n >= 30 ? 7 : n >= 7 ? 2 : n
 }
 
 /** Il fête ses hauts faits tout neufs, un par un : une petite fête, la cérémonie pour un épique ou un légendaire */
@@ -2665,6 +2683,7 @@ export const register: Register = on => {
     const serieGardee = ardeur(await lisVie($), derniereActivite)
     await update($, serieVivante, () => serieGardee)
     feuAllume = serieGardee >= 2
+    await update($, momentVu, () => momentDe(new Date(derniereActivite).getHours()))
     xpANoter = 0
     niveauVu = niveauDe(xp)
     niveauAFeter = null
@@ -2719,6 +2738,9 @@ export const register: Register = on => {
     $.clock.every(60_000, () => {
       void (async () => {
         const maintenant = await $.clock.now()
+        // le moment de la journée : son feu en fond de l'app change de ciel
+        const ciel = momentDe(new Date(maintenant).getHours())
+        if ((await read($, momentVu)) !== ciel) await update($, momentVu, () => ciel)
         await vitSonHumeur($, maintenant)
         await $.store.set('humeur', humeurActuelle()).catch(() => {})
         await $.store.set('humeurA', maintenant).catch(() => {})
@@ -3172,7 +3194,8 @@ export const register: Register = on => {
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.props.scene !== 'feu' || (e.surface !== 'desktop' && e.surface !== 'mobile')) return next(e)
     const { Svg } = $.ui.resolve(e)
-    return <Svg source={sceneFeu(flammeDe(await read($, serieVivante)))} alt="Son feu de camp, la nuit, sous les étoiles" isInteractive />
+    const ciel = await read($, momentVu)
+    return <Svg source={sceneFeu(flammeDe(await read($, serieVivante)), ciel)} alt={ALT_FOND[ciel]} isInteractive />
   })
   on('ui.render', { component: 'AbovePrompt', plugin: 'atelier' }, bandeDe)
 }

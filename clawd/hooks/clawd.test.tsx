@@ -9,7 +9,7 @@ import { activitesAuRepos } from './register'
 import { AU_FEU, bornesScene, placeJouable } from './sprite'
 import { FAMILLES, NUMEROS_D_ICI, SCENES_D_ICI, sesSavoirs } from './savoirs'
 import { PROBLEMES_THEME, THEME_CLAWD } from './theme'
-import { sceneFeu } from './fond'
+import { momentDe, sceneFeu } from './fond'
 import { svgMot } from './sprite'
 import { COIN_VIDE, EXEMPLE, MAX_SVG, NUMEROS, departDe, prepareNumero, svgNumero } from './bande'
 import { FAITS, GRADES, gradeDe, nouveauxFaits, prochainGrade } from './grades'
@@ -3032,16 +3032,23 @@ test('🔥 sa série ne recule jamais, et une session se compte à l’heure où
   await ui.unmount()
 })
 
-for (const [dernier, attendu] of [['2026-11-2', 34], ['2026-11-1', 1]] as const) {
-  test(`🔥 son jour de grâce : un jour manqué ne casse pas sa série, deux la cassent (dernier jour ${dernier})`, async ($, on) => {
+// (le dernier jour compté, son dernier pardon, la série attendue, et le pardon gardé)
+for (const [dernier, avant, attendu, grace] of [
+  ['2026-11-2', undefined, 34, '2026-11-3'],
+  ['2026-11-1', undefined, 1, undefined],
+  // un pardon il y a une semaine : il en reste un ; il y a trois jours : plus cette semaine
+  ['2026-11-2', '2026-10-27', 34, '2026-11-3'],
+  ['2026-11-2', '2026-10-31', 1, '2026-10-31'],
+] as const) {
+  test(`🔥 son jour de grâce, un par semaine : un jour manqué ne casse pas sa série, deux la cassent (dernier jour ${dernier}, pardon ${avant ?? 'aucun'})`, async ($, on) => {
     on('session.start', ($, e) => ({ cwd: e.cwd }))
     const { stockage, horloge } = moteur(on, undefined, new Date(2026, 10, 4, 10, 0).getTime())
     stockage.set('journee', '2026-11-4')
-    stockage.set('vie', { outils: 0, sessions: 3, delivrances: 0, pireSerie: 0, pushs: { jour: '', n: 0 }, serie: { jour: dernier, n: 33, record: 33 }, adopte: new Date(2026, 9, 1, 9, 0).getTime(), faits: {} })
+    stockage.set('vie', { outils: 0, sessions: 3, delivrances: 0, pireSerie: 0, pushs: { jour: '', n: 0 }, serie: { jour: dernier, n: 33, record: 33, ...(avant ? { grace: avant } : {}) }, adopte: new Date(2026, 9, 1, 9, 0).getTime(), faits: {} })
     await $.session.start({ cwd: '/projet', surface: 'desktop', isInteractive: true })
     const ui = await $.ui.mount({ ...BAND(), surface: 'desktop' })
     await horloge.advance(8000)
-    expect((stockage.get('vie') as { serie: unknown }).serie).toEqual({ jour: '2026-11-4', n: attendu, record: 34 === attendu ? 34 : 33 })
+    expect((stockage.get('vie') as { serie: unknown }).serie).toEqual({ jour: '2026-11-4', n: attendu, record: 34 === attendu ? 34 : 33, ...(grace ? { grace } : {}) })
     // pardonné, son feu brûle de plus belle (un mois : ses étincelles) ; cassé, il est éteint
     const d = String((await svg(ui as never)).source)
     expect(d.includes('class="flamme-a"')).toBe(attendu > 1)
@@ -3159,8 +3166,13 @@ test('🎨 son thème : sa palette entière dans les deux modes, son terracotta 
   for (const couleur of [...Object.values(c.inputs.light ?? {}), ...Object.values(c.inputs.dark ?? {})]) expect(couleur).toMatch(/^#[0-9a-f]{6}$/i)
   // son feu de camp en fond : en SVG pur, léger, lent, qui se cale tout seul et suit le mode de l'app
   expect(THEME_CLAWD.backdrop).toEqual({ scene: 'feu' })
-  for (const palier of [0, 1, 2, 3] as const) {
-    const scene = sceneFeu(palier)
+  // son ciel suit l'heure réelle : la nuit comme son sommeil, l'aube, le jour sans étoiles, le soir
+  expect([23, 3, 7, 9, 10, 17, 18, 21].map(momentDe)).toEqual(['nuit', 'nuit', 'aube', 'aube', 'jour', 'jour', 'soir', 'soir'])
+  expect(sceneFeu(2, 'jour')).not.toContain('class="et"')
+  expect(sceneFeu(2, 'nuit')).toContain('class="et"')
+  expect(sceneFeu(2, 'aube')).not.toEqual(sceneFeu(2, 'soir'))
+  for (const [palier, moment] of [[0, 'nuit'], [1, 'aube'], [2, 'jour'], [3, 'soir']] as const) {
+    const scene = sceneFeu(palier, moment)
     expect(scene.length).toBeLessThan(131_072)
     expect(scene).not.toMatch(/<image|<text|href|<!\[CDATA|&/)
     expect(scene).toContain('prefers-color-scheme: light')

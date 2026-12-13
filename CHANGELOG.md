@@ -43,6 +43,11 @@
 
 ## clawd
 
+- **0.25.0** — 2026-12-13 — Le jour de grâce de la série est limité à un par
+  semaine : manquer un jour sur deux ne la garde plus. Le ciel de son feu en
+  fond de l'app suit l'heure réelle : nuit étoilée, aube rosée, jour clair sans
+  étoiles, soir orangé où le feu luit le plus.
+
 - **0.24.0** — 2026-12-12 — Son feu de camp grandit pour de bon avec la
   série : la flamme de la bande est bien plus haute à une semaine et à un
   mois, et le grand feu en fond de l'app grandit aussi (flammes, lueur et

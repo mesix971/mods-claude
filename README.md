@@ -236,7 +236,8 @@ puis repart, chaque fois d'une autre façon.
   `/clawd livret` les montre, avec leur date, vos grades et votre vie commune.
 - Son feu de camp : dès 2 jours de suite ensemble, un petit feu s'allume au
   sol à côté de lui, chez lui ; il grandit à une semaine, puis à un mois (des
-  étincelles en montent). Le grand feu en fond de l'app grandit avec lui.
+  étincelles en montent). Le grand feu en fond de l'app grandit avec lui, et
+  son ciel suit l'heure (nuit étoilée, aube, jour, soir).
   Il reste allumé la nuit, quand il dort à côté. Et
   il s'en occupe de temps en temps : il y jette un de ses cartons (qui
   flambe), y remet une bûche, s'y réchauffe les pattes ou y fait griller une
@@ -285,8 +286,9 @@ puis repart, chaque fois d'une autre façon.
 ### Son feu de camp
 
 Dès 2 jours de suite ensemble, un petit feu s'allume à côté de lui. Il grandit
-avec votre série, et Clawd s'en occupe de temps en temps. Un jour manqué ne
-casse pas la série : le feu baisse d'un cran et reprend à votre retour.
+avec votre série, et Clawd s'en occupe de temps en temps. Un jour manqué par
+semaine ne casse pas la série : le feu baisse d'un cran et reprend à votre
+retour.
 
 <table>
 <tr>
